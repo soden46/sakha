@@ -415,3 +415,59 @@ CREATE TABLE IF NOT EXISTS approval_requests (
     created_at TEXT NOT NULL
 );
 ```
+
+---
+
+## 8. Studio Video Animasi 3D — Kontrak JSON Scene (DRAFT)
+
+> **Status:** DRAFT. Kontrak ini berlaku untuk Phase 5 (studio video animasi 3D) dan belum diimplementasi.
+
+### 8.1 Konvensi
+* Semua field menggunakan `snake_case` (Section 1).
+* Semua path dalam `assets`, `voiceover`, dan `music` bersifat **relatif di dalam folder proyek** (mis. `assets/charakter.glb`, `voiceover/narasi.mp3`, `music/latar.mp3`), bukan path absolut atau path bebas di luar proyek.
+* `schema_version` diisi dengan `"1.1"`.
+
+### 8.2 Kontrak JSON Scene (5A — Template + JSON)
+
+```json
+{
+  "schema_version": "1.1",
+  "scene_id": "scn_01abc",
+  "project_id": "proj_sim_proyek_a",
+  "card_id": "crd_019b6f10-0001",
+  "title": "Intro Produk 3D",
+  "resolution": {
+    "width": 1080,
+    "height": 1920
+  },
+  "fps": 30,
+  "duration_seconds": 15,
+  "shots": [
+    {
+      "shot_id": "sh_001",
+      "duration_seconds": 5,
+      "threejs_scene": "tpl_karakter_intro",
+      "camera": "cam_utama",
+      "assets": ["assets/karakter.glb", "assets/environment.glb"],
+      "voiceover": "voiceover/narasi_1.mp3",
+      "subtitles": "subtitles/narasi_1.vtt",
+      "music": "music/latar_intro.mp3"
+    }
+  ],
+  "threejs_scene": "tpl_karakter_intro",
+  "status": "draft"
+}
+```
+
+* `threejs_scene` (5A) hanya berisi **ID template Three.js yang sudah terdaftar**, bukan kode atau path bebas. Kode scene yang ditulis agen (5B) tidak ada di sini dan hanya dijalankan di sandbox.
+* `shots[]` berisi daftar shot dengan durasi, template scene, kamera, aset, voiceover, subtitle, dan musik per shot.
+* `status`: `draft` | `preview_ready` | `approved` | `rendering` | `done` | `rejected`.
+
+### 8.3 Kontrak Kode Scene Agen (5B — Versi Penuh, Sandbox)
+
+Kode scene Three.js yang ditulis agen (5B) disimpan terpisah dari kontrak JSON di atas dan **tidak dieksekusi di luar sandbox**. Sandbox melarang akses Tauri IPC, filesystem, dan network.
+
+### 8.4 Aturan Render
+* Render (proses Node, Remotion + `@remotion/three`) menghasilkan MP4 1080×1920.
+* Render wajib melewati `sakha-policy` dan mendapat *approval* user sebelum dieksekusi.
+* Cek lisensi Remotion dan aset dilakukan sebelum distribusi.

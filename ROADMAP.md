@@ -12,6 +12,7 @@ Dokumen ini memetakan tahapan pembangunan **Sakha** (*local-first desktop AI har
 | **Phase 2** | Kanban State Machine & Orchestrator | Transisi status, *project lock*, *rate limiter*, *retry/fallback*, *live events* |
 | **Phase 3** | Skills Registry & Importer | Upload `.md/.json/.yaml/.zip`, GitHub importer + `commit_sha`/`sha256` pin |
 | **Phase 4** | Hard Policy Gate & Gateway | `sakha-policy`, *capability ceiling*, *approval modal*, *worktree* & gateway opsional |
+| **Phase 5** | Studio Video Animasi 3D | Ide card Kanban → MP4 1080×1920 via Three.js + Remotion |
 
 ---
 
@@ -94,6 +95,29 @@ Dokumen ini memetakan tahapan pembangunan **Sakha** (*local-first desktop AI har
 - [ ] Ringkasan pelanggaran kebijakan (`policy_violations_json`) di detail *run*.
 
 **Exit Criteria:** Percobaan akses di luar *workspace* atau perintah terlarang berhasil dicegat di Rust sebelum dieksekusi.
+
+---
+
+## Phase 5 — Studio Video Animasi 3D
+
+**Tujuan:** Dari satu ide di card Kanban, tim agen membuat video animasi 3D pendek (MP4, 1080×1920) bergaya tren video 3D berbasis kode. Studio video dikerjakan sebagai Phase 5 setelah Phase 1–4 selesai, menuntut versi penuh aplikasi.
+
+### 5A — Template + Kontrak JSON Scene
+- **Scene Three.js buatan sendiri:** karakter, environment, dan kamera didefinisikan sebagai template terdaftar.
+- **Agen hanya mengisi kontrak JSON scene:** field `threejs_scene` berisi ID template yang sudah terdaftar, bukan kode atau path bebas.
+- **Preview di aplikasi** sebelum rendering.
+- **Render** dilakukan dengan Remotion + `@remotion/three`, menghasilkan MP4 1080×1920.
+
+### 5B — Versi Penuh
+- **Agen menulis dan memperbaiki kode scene Three.js.** Kode agen dijalankan di **sandbox** tanpa akses Tauri IPC, filesystem, atau network.
+- **Voiceover, subtitle, musik, dan timeline antar-shot** untuk menyusun banyak shot menjadi satu video.
+- **Skill gaya visual** yang dapat dipasang per proyek untuk menentukan estetika rendering.
+
+### Aturan Keamanan & Lisensi
+- Render (proses Node) wajib melewati `sakha-policy` dan mendapat *approval* dari user sebelum dieksekusi.
+- Cek lisensi Remotion dan aset sebelum distribusi.
+
+**Exit Criteria:** Satu ide card Kanban dapat diproduksi menjadi file MP4 1080×1920 yang tersimpan di folder proyek, melalui alur ide → naskah & daftar shot → scene Three.js → preview → approval user → render.
 
 ---
 

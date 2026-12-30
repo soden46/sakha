@@ -67,6 +67,26 @@ sakha/
 * **`sakha-policy`:** Mengevaluasi `allow` / `deny` / `require_approval` memakai `fs::canonicalize()`, blokir *dotfile* sensitif, *command allowlist/denylist*, dan *skill capability ceiling*.
 * **`sakha-gateway` (Opsional):** Menerima *event* eksternal (CLI/webhook/chat) dengan *idempotency key* lalu memasukkannya ke `Backlog` proyek target.
 
+### Studio Video Animasi 3D (Phase 5)
+Alur video dimulai dari ide di card Kanban dan melalui `sakha-core` sebagai orchestrator:
+
+```text
+[ Ide Card Kanban ] --> [ Naskah & Daftar Shot ] --> [ Scene Three.js / Remotion ]
+                                                     |
+                                                     v
+                                              [ Preview di Aplikasi ]
+                                                     |
+                                     [ Approval User (sakha-policy) ]
+                                                     |
+                                                     v
+                                              [ Render MP4 1080×1920 ]
+                                                     |
+                                                     v
+                                         [ Folder Proyek / artifacts/ ]
+```
+
+Render (proses Node, Remotion + `@remotion/three`) wajib melewati `sakha-policy` dan mendapat approval user sebelum dieksekusi. Kode scene Three.js buatan agen (5B) dijalankan di sandbox tanpa akses Tauri IPC, filesystem, atau network.
+
 ---
 
 ## 4. Multi-AI Connections & Parallel Execution
@@ -143,3 +163,4 @@ sakha/
 2. **Phase 2 — Kanban Runner & Parallelism:** State machine, *per-project lock*, *per-connection rate limiter*, *retry/fallback*, dan *live event stream* ke UI.
 3. **Phase 3 — Skills Manager:** Upload `.md/.json/.yaml/.zip`, GitHub importer + *commit/sha256 pin*, *preview/warning* UI, dan *binding* per agen.
 4. **Phase 4 — Hard Policy & Gateway:** `sakha-policy` (*canonical check*, *capability ceiling*, *approval modal*), *git worktree* opsional, dan *adapter* ingress lokal.
+5. **Phase 5 — Studio Video Animasi 3D:** Ide card Kanban → MP4 1080×1920 via Three.js + Remotion. 5A template + kontrak JSON scene; 5B kode scene di sandbox + voiceover/subtitle/musik/timeline. Render lewat `sakha-policy` + approval.
