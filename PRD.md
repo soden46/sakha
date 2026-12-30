@@ -70,6 +70,14 @@ Banyak *AI coding tool* saat ini memaksa pengguna bergantung pada server *cloud*
 * **FR-5.4 (Batas Shell):** `canonicalize()` tidak membatasi proses *shell*; *command* wajib lolos *allowlist* atau approval, dan isolasi proses dievaluasi di Phase 4.
 * **FR-5.5 (Urutan Rilis):** Sebelum Phase 4 selesai, agen hanya menghasilkan teks dan *artifact* (folder `artifacts/`), tanpa *shell*, git, atau perubahan *workspace*; `requested_actions` hanya dicatat.
 
+### 4.6 Studio Video Animasi 3D (Phase 5, Pasca-MVP)
+* **FR-6.1:** Dari satu ide di card Kanban, tim agen dapat menghasilkan video animasi 3D pendek (MP4, 1080×1920) bergaya tren video 3D berbasis kode.
+* **FR-6.2 (5A — Template + JSON):** Alur ide → naskah & daftar shot → scene Three.js → preview → approval user → render. Agen hanya mengisi kontrak JSON scene; field `threejs_scene` berisi ID template terdaftar, bukan kode atau path bebas. Render dengan Remotion + `@remotion/three`.
+* **FR-6.3 (5B — Versi Penuh):** Agen dapat menulis dan memperbaiki kode scene Three.js. Kode agen dijalankan di *sandbox* tanpa akses Tauri IPC, filesystem, atau network. Mendukung voiceover, subtitle, musik, dan timeline antar-shot.
+* **FR-6.4:** Skill gaya visual dapat dipasang per proyek untuk menentukan estetika rendering.
+* **FR-6.5:** Render (proses Node) wajib melewati `sakha-policy` dan mendapat *approval* dari user sebelum dieksekusi.
+* **FR-6.6:** Cek lisensi Remotion dan aset dilakukan sebelum distribusi.
+
 ---
 
 ## 5. Kebutuhan Non-Fungsional (Non-Functional Requirements)
@@ -87,6 +95,7 @@ Banyak *AI coding tool* saat ini memaksa pengguna bergantung pada server *cloud*
 * *Cloud sync* bawaan atau *multi-user real-time collaboration* berbasis server pusat.
 * *Marketplace* *skill* publik dengan sistem pembayaran.
 * Eksekusi otomatis perintah destruktif/produksi tanpa persetujuan manusia.
+* **Studio Video Animasi 3D (Phase 5):** fitur studio video 3D (FR-6.x) diletakkan di Phase 5, setelah Phase 1–4 selesai, dan bukan bagian dari MVP.
 
 ---
 

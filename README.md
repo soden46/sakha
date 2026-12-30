@@ -100,6 +100,7 @@ npm run tauri dev
 * [ ] **Phase 2:** State machine Kanban, *per-project lock*, *per-connection rate limiter*, *retry/fallback*, dan *live event stream*.
 * [ ] **Phase 3:** Skills Manager (upload `.md/.json/.yaml/.zip`, GitHub *pinning*, *preview/warning*, *binding* per agen).
 * [ ] **Phase 4:** `sakha-policy` lengkap, *git worktree* opsional, dan *adapter* ingress lokal.
+* [ ] **Phase 5:** Studio Video Animasi 3D — ide card Kanban → MP4 1080×1920 via Three.js + Remotion (5A template + JSON scene; 5B kode scene di sandbox + voiceover/subtitle/musik/timeline).
 
 ## Lisensi
 
