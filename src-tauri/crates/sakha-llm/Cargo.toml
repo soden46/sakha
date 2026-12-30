@@ -7,3 +7,9 @@ description = "Connection pool, per-provider limiter, retry & fallback"
 [lib]
 name = "sakha_llm"
 path = "src/lib.rs"
+
+[dependencies]
+keyring-core = { version = "1" }
+
+[target.'cfg(target_os = "windows")'.dependencies]
+windows-native-keyring-store = { version = "1" }
