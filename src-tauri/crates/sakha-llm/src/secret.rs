@@ -5,66 +5,118 @@
 
 use keyring_core::Entry;
 
+const SECRET_REF_PREFIX: &str = "sakha:";
+
 /// Referensi secret untuk sebuah koneksi AI, sesuai konvensi SCHEMA.md §1.
 pub fn secret_ref(connection_id: &str) -> String {
-    format!("sakha:{}", connection_id)
+    format!("{SECRET_REF_PREFIX}{connection_id}")
 }
 
-/// Inisialisasi default credential store sekali saja, tanpa unwrap/expect.
-/// Hanya dijalankan pada target Windows; di platform lain operasi akan
-/// menghasilkan SecretError::Platform("no default store").
-fn ensure_default_store() {
-    #[cfg(target_os = "windows")]
-    fn init_windows() {
-        static INIT: std::sync::Once = std::sync::Once::new();
-        INIT.call_once(|| {
-            if let Ok(store) = windows_native_keyring_store::Store::new() {
-                keyring_core::set_default_store(store);
-            }
-        });
+/// Ekstrak connection_id dari secret_ref.
+/// Tolak prefix yang salah atau connection_id kosong dengan error khusus.
+fn parse_secret_ref(secret_ref: &str) -> Result<&str, SecretError> {
+    let connection_id = secret_ref.strip_prefix(SECRET_REF_PREFIX).ok_or_else(|| {
+        SecretError::Other(format!(
+            "secret_ref harus diawali dengan '{SECRET_REF_PREFIX}'"
+        ))
+    })?;
+    if connection_id.is_empty() {
+        return Err(SecretError::Other(
+            "connection_id tidak boleh kosong".to_string(),
+        ));
     }
-
-    #[cfg(not(target_os = "windows"))]
-    fn init_windows() {}
-
-    init_windows();
+    Ok(connection_id)
 }
 
-/// Simpan secret (berupa bytes) ke OS Keychain untuk `connection_id`.
-pub fn set_secret(connection_id: &str, secret: &[u8]) -> Result<(), SecretError> {
-    ensure_default_store();
-    let entry = Entry::new("sakha", connection_id).map_err(SecretError::from)?;
-    entry.set_secret(secret).map_err(SecretError::from)
+/// Hasil inisialisasi default credential store, disimpan sekali saja.
+/// Kesalahan inisialisasi disimpan dan disebarkan sebagai SecretError.
+static DEFAULT_STORE: std::sync::OnceLock<Result<(), SecretError>> = std::sync::OnceLock::new();
+
+/// Mutex untuk menyerealisasi operasi set/get/delete pada keychain.
+static OPERATION_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+/// Jalankan f dengan hold pada OPERATION_LOCK.
+/// Lock yang poisoned ditangani tanpa unwrap/expect.
+fn with_lock<F, R>(f: F) -> Result<R, SecretError>
+where
+    F: FnOnce() -> Result<R, SecretError>,
+{
+    let _guard = match OPERATION_LOCK.lock() {
+        Ok(g) => g,
+        Err(poisoned) => poisoned.into_inner(),
+    };
+    f()
 }
 
-/// Ambil secret (berupa bytes) dari OS Keychain untuk `connection_id`.
-pub fn get_secret(connection_id: &str) -> Result<Vec<u8>, SecretError> {
-    ensure_default_store();
-    let entry = Entry::new("sakha", connection_id).map_err(SecretError::from)?;
-    entry.get_secret().map_err(SecretError::from)
+/// Pastikan default credential store sudah diinisialisasi (sekali saja).
+fn ensure_default_store() -> Result<(), SecretError> {
+    DEFAULT_STORE.get_or_init(init_default_store).clone()
 }
 
-/// Hapus secret dari OS Keychain untuk `connection_id`.
-pub fn delete_secret(connection_id: &str) -> Result<(), SecretError> {
-    ensure_default_store();
-    let entry = Entry::new("sakha", connection_id).map_err(SecretError::from)?;
-    entry.delete_credential().map_err(SecretError::from)
+#[cfg(target_os = "windows")]
+fn init_default_store() -> Result<(), SecretError> {
+    match windows_native_keyring_store::Store::new() {
+        Ok(store) => {
+            keyring_core::set_default_store(store);
+            Ok(())
+        }
+        Err(e) => Err(SecretError::Platform(format!(
+            "tidak dapat membuat store Windows: {e}"
+        ))),
+    }
+}
+
+#[cfg(not(target_os = "windows"))]
+fn init_default_store() -> Result<(), SecretError> {
+    Err(SecretError::Platform(
+        "tidak ada default store untuk platform ini".to_string(),
+    ))
+}
+
+/// Simpan secret (berupa bytes) ke OS Keychain untuk `secret_ref`.
+pub fn set_secret(secret_ref: &str, secret: &[u8]) -> Result<(), SecretError> {
+    with_lock(|| {
+        ensure_default_store()?;
+        let connection_id = parse_secret_ref(secret_ref)?;
+        let entry = Entry::new("sakha", connection_id).map_err(SecretError::from)?;
+        entry.set_secret(secret).map_err(SecretError::from)
+    })
+}
+
+/// Ambil secret (berupa bytes) dari OS Keychain untuk `secret_ref`.
+pub fn get_secret(secret_ref: &str) -> Result<Vec<u8>, SecretError> {
+    with_lock(|| {
+        ensure_default_store()?;
+        let connection_id = parse_secret_ref(secret_ref)?;
+        let entry = Entry::new("sakha", connection_id).map_err(SecretError::from)?;
+        entry.get_secret().map_err(SecretError::from)
+    })
+}
+
+/// Hapus secret dari OS Keychain untuk `secret_ref`.
+pub fn delete_secret(secret_ref: &str) -> Result<(), SecretError> {
+    with_lock(|| {
+        ensure_default_store()?;
+        let connection_id = parse_secret_ref(secret_ref)?;
+        let entry = Entry::new("sakha", connection_id).map_err(SecretError::from)?;
+        entry.delete_credential().map_err(SecretError::from)
+    })
 }
 
 /// Simpan secret berupa string (API key / password) ke OS Keychain.
-pub fn set_password(connection_id: &str, password: &str) -> Result<(), SecretError> {
-    set_secret(connection_id, password.as_bytes())
+pub fn set_password(secret_ref: &str, password: &str) -> Result<(), SecretError> {
+    set_secret(secret_ref, password.as_bytes())
 }
 
 /// Ambil secret berupa string (API key / password) dari OS Keychain.
-pub fn get_password(connection_id: &str) -> Result<String, SecretError> {
-    let bytes = get_secret(connection_id)?;
+pub fn get_password(secret_ref: &str) -> Result<String, SecretError> {
+    let bytes = get_secret(secret_ref)?;
     String::from_utf8(bytes).map_err(SecretError::from_utf8)
 }
 
 /// Kesalahan operasi secret. Tidak pernah menyertakan nilai secret itu sendiri
 /// dalam pesan atau output Debug, agar tidak bocor ke log.
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub enum SecretError {
     /// Secret tidak ditemukan di keychain.
     NoEntry,
@@ -144,7 +196,7 @@ mod tests {
 
     impl Drop for TestEntryGuard {
         fn drop(&mut self) {
-            let _ = delete_secret(&self.connection_id);
+            let _ = delete_secret(&secret_ref(&self.connection_id));
         }
     }
 
@@ -157,18 +209,19 @@ mod tests {
     #[test]
     fn set_and_get_secret() {
         let connection_id = test_connection_id("set_get");
+        let secret_ref = secret_ref(&connection_id);
         let _guard = TestEntryGuard {
             connection_id: connection_id.clone(),
         };
 
-        let result = set_secret(&connection_id, TEST_SECRET);
+        let result = set_secret(&secret_ref, TEST_SECRET);
         assert!(
             result.is_ok(),
             "set_secret harus berhasil: {:?}",
             result.err()
         );
 
-        let got = get_secret(&connection_id);
+        let got = get_secret(&secret_ref);
         assert!(got.is_ok(), "get_secret harus berhasil: {:?}", got.err());
         assert_eq!(got.unwrap(), TEST_SECRET.to_vec());
     }
@@ -176,30 +229,32 @@ mod tests {
     #[test]
     fn get_missing_secret_returns_noentry() {
         let connection_id = test_connection_id("missing");
+        let secret_ref = secret_ref(&connection_id);
         let _guard = TestEntryGuard {
             connection_id: connection_id.clone(),
         };
 
-        let result = get_secret(&connection_id);
+        let result = get_secret(&secret_ref);
         assert!(matches!(result, Err(SecretError::NoEntry)));
     }
 
     #[test]
     fn set_password_and_get_password() {
         let connection_id = test_connection_id("password");
+        let secret_ref = secret_ref(&connection_id);
         let _guard = TestEntryGuard {
             connection_id: connection_id.clone(),
         };
 
         let password = "test-api-key-value";
-        let result = set_password(&connection_id, password);
+        let result = set_password(&secret_ref, password);
         assert!(
             result.is_ok(),
             "set_password harus berhasil: {:?}",
             result.err()
         );
 
-        let got = get_password(&connection_id);
+        let got = get_password(&secret_ref);
         assert!(got.is_ok(), "get_password harus berhasil: {:?}", got.err());
         assert_eq!(got.unwrap(), password);
     }
@@ -210,14 +265,78 @@ mod tests {
     }
 
     #[test]
+    fn reject_wrong_prefix() {
+        let result = set_secret("lain:conn", TEST_SECRET);
+        assert!(matches!(
+            result,
+            Err(SecretError::Other(msg)) if msg.contains("sakha:")
+        ));
+    }
+
+    #[test]
+    fn reject_empty_connection_id() {
+        let result = set_secret("sakha:", TEST_SECRET);
+        assert!(matches!(
+            result,
+            Err(SecretError::Other(msg)) if msg.contains("kosong")
+        ));
+    }
+
+    #[test]
     fn delete_nonexistent_is_noentry() {
         let connection_id = test_connection_id("delete_missing");
+        let secret_ref = secret_ref(&connection_id);
         let _guard = TestEntryGuard {
             connection_id: connection_id.clone(),
         };
 
-        let result = delete_secret(&connection_id);
+        let result = delete_secret(&secret_ref);
         assert!(matches!(result, Err(SecretError::NoEntry)));
+    }
+
+    #[test]
+    fn get_password_non_utf8_does_not_leak() {
+        let connection_id = test_connection_id("non_utf8_leak");
+        let secret_ref = secret_ref(&connection_id);
+        let _guard = TestEntryGuard {
+            connection_id: connection_id.clone(),
+        };
+
+        // Bytes non-UTF-8 dengan penanda unik
+        let marker: &[u8] = b"MARKER_UNIQUE_12345";
+        let mut non_utf8: Vec<u8> = vec![0x80, 0x81, 0x82];
+        non_utf8.extend_from_slice(marker);
+        non_utf8.extend_from_slice(&[0x83, 0x84, 0x85]);
+
+        assert!(set_secret(&secret_ref, &non_utf8).is_ok());
+
+        let err = get_password(&secret_ref).unwrap_err();
+
+        let display = format!("{err}");
+        let debug = format!("{err:?}");
+
+        // Penanda tidak boleh muncul dalam Display atau Debug
+        assert!(
+            !display.contains("MARKER_UNIQUE_12345"),
+            "Display mencakup penanda: {display}"
+        );
+        assert!(
+            !debug.contains("MARKER_UNIQUE_12345"),
+            "Debug mencakup penanda: {debug}"
+        );
+
+        // Nilai byte individual tidak boleh muncul sebagai heksadesimal
+        for &b in &non_utf8 {
+            let hex = format!("{b:02x}");
+            assert!(
+                !display.contains(&hex),
+                "Display mencakup byte {b:02x}: {display}"
+            );
+            assert!(
+                !debug.contains(&hex),
+                "Debug mencakup byte {b:02x}: {debug}"
+            );
+        }
     }
 
     #[test]
