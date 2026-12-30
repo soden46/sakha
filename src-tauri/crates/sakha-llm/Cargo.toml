@@ -1,0 +1,9 @@
+[package]
+name = "sakha-llm"
+version = "0.1.0"
+edition = "2024"
+description = "Connection pool, per-provider limiter, retry & fallback"
+
+[lib]
+name = "sakha_llm"
+path = "src/lib.rs"

@@ -1,0 +1,9 @@
+[package]
+name = "sakha-policy"
+version = "0.1.0"
+edition = "2024"
+description = "Path sandbox, command gate, approval queue"
+
+[lib]
+name = "sakha_policy"
+path = "src/lib.rs"

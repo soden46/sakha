@@ -2570,12 +2570,33 @@ checksum = "cf54715a573b99ac80df0bc206da022bcd442c974952c7b9720069370852e21f"
 name = "sakha"
 version = "0.1.0"
 dependencies = [
+ "sakha-core",
  "serde",
  "serde_json",
  "tauri",
  "tauri-build",
  "tauri-plugin-opener",
 ]
+
+[[package]]
+name = "sakha-core"
+version = "0.1.0"
+
+[[package]]
+name = "sakha-db"
+version = "0.1.0"
+
+[[package]]
+name = "sakha-llm"
+version = "0.1.0"
+
+[[package]]
+name = "sakha-policy"
+version = "0.1.0"
+
+[[package]]
+name = "sakha-skills"
+version = "0.1.0"
 
 [[package]]
 name = "same-file"

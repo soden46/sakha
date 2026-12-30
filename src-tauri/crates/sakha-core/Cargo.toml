@@ -1,0 +1,9 @@
+[package]
+name = "sakha-core"
+version = "0.1.0"
+edition = "2024"
+description = "Kanban state machine, Orchestrator, project lock"
+
+[lib]
+name = "sakha_core"
+path = "src/lib.rs"
