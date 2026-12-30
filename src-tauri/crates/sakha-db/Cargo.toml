@@ -1,0 +1,9 @@
+[package]
+name = "sakha-db"
+version = "0.1.0"
+edition = "2024"
+description = "SQLite (sqlx), migrations, audit log"
+
+[lib]
+name = "sakha_db"
+path = "src/lib.rs"

@@ -1,0 +1,9 @@
+[package]
+name = "sakha-skills"
+version = "0.1.0"
+edition = "2024"
+description = "Parser, GitHub importer, SHA-256 pin, sanitizer"
+
+[lib]
+name = "sakha_skills"
+path = "src/lib.rs"
