@@ -7,3 +7,10 @@ description = "SQLite (sqlx), migrations, audit log"
 [lib]
 name = "sakha_db"
 path = "src/lib.rs"
+
+[dependencies]
+sqlx = { version = "0.7", features = ["runtime-tokio", "sqlite", "migrate", "macros"] }
+
+[dev-dependencies]
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
+tempfile = "3"
